@@ -1,8 +1,23 @@
 # AppleNotesStore
 
-Read Apple Notes' database on macOS: list notes, print one as Markdown, or export them all. A Swift
-library and an `apple-notes` command. It reads a snapshot of `NoteStore.sqlite` and never changes your
-notes.
+Read Apple Notes' database on macOS: list notes, print one as Markdown, or export them all. A menu bar
+app (Notes Export), an `apple-notes` command and the Swift library both use. It reads a snapshot of
+`NoteStore.sqlite` and never changes your notes.
+
+## Notes Export (menu bar app)
+
+```sh
+sh scripts/build-app.sh          # makes dist/Notes Export.app
+open "dist/Notes Export.app"
+```
+
+- **Search** notes by title or folder and click one to copy it as Markdown.
+- **Folders to export**: tick the Notes folders to include. New folders are included until you untick them.
+- **Export**: choose a destination once; each export writes a new `Notes <date>` folder there, with
+  attachments.
+
+The app needs Full Disk Access (it shows a button to the setting). The build script signs with your
+Developer ID or Apple Development identity when there is one, so the permission survives rebuilds.
 
 ## Command
 

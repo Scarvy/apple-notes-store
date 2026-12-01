@@ -26,7 +26,9 @@ let package = Package(
             dependencies: [
                 "AppleNotesStore", .product(name: "ArgumentParser", package: "swift-argument-parser")
             ]),
+        // Notes Export: the menu bar app. `sh scripts/build-app.sh` makes the .app bundle.
+        .executableTarget(name: "NotesExportApp", dependencies: ["AppleNotesStore"]),
         .testTarget(
             name: "AppleNotesStoreTests",
-            dependencies: ["AppleNotesStore", .product(name: "Gzip", package: "GzipSwift")])
+            dependencies: ["AppleNotesStore", "NotesExportApp", .product(name: "Gzip", package: "GzipSwift")])
     ])

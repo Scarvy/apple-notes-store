@@ -1,0 +1,44 @@
+{
+    "configurations": [
+        {
+            "type": "swift",
+            "request": "launch",
+            "args": [],
+            "cwd": "${workspaceFolder:apple-notes-store}",
+            "name": "Debug apple-notes",
+            "target": "apple-notes",
+            "configuration": "debug",
+            "preLaunchTask": "swift: Build Debug apple-notes"
+        },
+        {
+            "type": "swift",
+            "request": "launch",
+            "args": [],
+            "cwd": "${workspaceFolder:apple-notes-store}",
+            "name": "Release apple-notes",
+            "target": "apple-notes",
+            "configuration": "release",
+            "preLaunchTask": "swift: Build Release apple-notes"
+        },
+        {
+            "type": "swift",
+            "request": "launch",
+            "args": [],
+            "cwd": "${workspaceFolder:apple-notes-store}",
+            "name": "Debug NotesExportApp",
+            "target": "NotesExportApp",
+            "configuration": "debug",
+            "preLaunchTask": "swift: Build Debug NotesExportApp"
+        },
+        {
+            "type": "swift",
+            "request": "launch",
+            "args": [],
+            "cwd": "${workspaceFolder:apple-notes-store}",
+            "name": "Release NotesExportApp",
+            "target": "NotesExportApp",
+            "configuration": "release",
+            "preLaunchTask": "swift: Build Release NotesExportApp"
+        }
+    ]
+}
