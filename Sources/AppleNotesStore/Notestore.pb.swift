@@ -8,6 +8,10 @@
 // For information on using the generated types, please see the documentation:
 //   https://github.com/apple/swift-protobuf/
 
+// Apple Notes protobuf schema, from apple_cloud_notes_parser (MIT, Three Planets Software):
+// https://github.com/threeplanetssoftware/apple_cloud_notes_parser/blob/master/proto/notestore.proto
+// Regenerate Sources/AppleNotesStore/Notestore.pb.swift with sh scripts/generate-proto.sh.
+
 import Foundation
 import SwiftProtobuf
 

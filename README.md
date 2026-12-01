@@ -80,7 +80,7 @@ Notes stores each note as gzipped protobuf in `ZICNOTEDATA`, and its title, fold
 `ZICCLOUDSYNCINGOBJECT`, whose numbered column names change between macOS versions; the reader picks
 whichever ones exist. `NotesDatabase` copies the database and its `-wal`/`-shm` files to a temporary
 folder, so Notes can keep writing, and deletes the copy when released. `Notestore.pb.swift` is generated
-from `Notestore.proto`; don't edit it.
+from `proto/Notestore.proto` by `sh scripts/generate-proto.sh`; don't edit it.
 
 Tested with Notes on macOS 26 and 27. Ported from ReadwiseExportAppleNotes, whose converter follows
 [Obsidian Importer's Apple Notes converter](https://github.com/obsidianmd/obsidian-importer); the protobuf
