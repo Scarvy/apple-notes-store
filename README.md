@@ -92,3 +92,7 @@ schema comes from [apple_cloud_notes_parser](https://github.com/threeplanetssoft
 swift test
 swiftlint lint --strict   # SwiftLint 0.65
 ```
+
+## License
+
+MIT. See LICENSE.
