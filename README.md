@@ -16,8 +16,8 @@ swift build -c release
 
 Every command takes `--json` and `--notes-folder <path>` (to read a copy of Notes' data folder).
 `list` and `export` take `--include-deleted` for Recently Deleted. `export` writes only into a new or
-empty folder, sets each file's modification date to the note's, and skips notes locked with a
-password; it exits with 1 if any other note couldn't be read.
+empty folder, copies attachments, sets each file's modification date to the note's, and skips notes
+locked with a password; it exits with 1 if any other note couldn't be read.
 
 The app running the command (usually your terminal) needs Full Disk Access: System Settings →
 Privacy & Security → Full Disk Access. macOS doesn't prompt for it.
@@ -38,8 +38,26 @@ for note in try database.notes() {           // NoteSummary: id, title, account,
 ```
 
 IDs are Notes scripting IDs (`x-coredata://<store>/ICNote/p123`), the same ones AppleScript and Shortcuts
-report. Markdown keeps headings, lists, checklists, code blocks, links, inline styles and attachments
-(linked to their files in Notes' folder); colors, underline, superscript and alignment become inline HTML.
+report.
+
+## What converts
+
+| In Notes | In Markdown |
+| -- | -- |
+| Title, headings, lists, checklists, quotes, code blocks | `#`, `-`, `1.`, `- [x]`, `>`, fenced code |
+| Bold, italic, strikethrough, web links | `**`, `*`, `~~`, `[text](url)` |
+| Highlights, underline, color, superscript, alignment | inline HTML (`<mark>`, `<u>`, `<span style>`…) |
+| Tables | Markdown tables (first row as the header) |
+| Hashtags and mentions | their text |
+| Links to other notes | `applenotes:note/…` links; in an export, relative links to the exported file |
+| Link cards | `[**title**](url)` |
+| Photos, PDFs, documents, audio | the file: an image embed or a link |
+| Drawings | the image Notes keeps of them |
+| Scans | each page's image, or the PDF Notes makes once a scan is edited |
+
+`show` links to attachments where Notes keeps them; `export` copies them into an `Attachments` folder
+beside each note. Locked notes can't be read. Drawings that were never downloaded from iCloud, and other
+missing files, show as **(attachment unavailable)**.
 
 ## How it works
 

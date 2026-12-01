@@ -22,15 +22,17 @@ final class NoteConverter {
     }
 
     let note: Note
-    /// Resolves an attachment identifier to its file, or nil when it can't be found.
-    let attachmentURL: (String) -> URL?
+    let context: ConversionContext
+    /// Converting a table cell: line breaks become `<br>` and pipes are escaped.
+    let inTable: Bool
     private var listNumber = 0
     private var listIndent = 0
     private var multiRun = MultiRun.none
 
-    init(note: Note, attachmentURL: @escaping (String) -> URL? = { _ in nil }) {
+    init(note: Note, context: ConversionContext = ConversionContext(), inTable: Bool = false) {
         self.note = note
-        self.attachmentURL = attachmentURL
+        self.context = context
+        self.inTable = inTable
     }
 
     func markdown() -> String {
@@ -54,7 +56,9 @@ final class NoteConverter {
         }
         // Close any open code block or alignment.
         if multiRun != .none { converted += openOrCloseMultiRun(for: AttributeRun()) }
-        return converted.trimmingCharacters(in: .whitespacesAndNewlines)
+        let markdown = converted.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard inTable else { return markdown }
+        return markdown.replacingOccurrences(of: "|", with: "\\|").replacingOccurrences(of: "\n", with: "<br>")
     }
 
     /// Splits the note text by attribute runs, merging neighbouring runs with identical attributes.
@@ -153,10 +157,9 @@ final class NoteConverter {
         let plain = fragment.trimmingCharacters(in: .whitespacesAndNewlines)
         var text = Self.htmlTags(attributes, plain)
         var style = Self.cssStyle(attributes)
-        // Links to other notes (applenotes:note/…) stay plain text.
-        if !attributes.link.isEmpty && !attributes.link.contains("applenotes:note/") {
+        if let href = href(for: attributes.link) {
             let styleAttribute = style.isEmpty ? "" : " style=\"\(style)\""
-            text = "<a href=\"\(attributes.link)\"\(styleAttribute)>\(text)</a>"
+            text = "<a href=\"\(href)\"\(styleAttribute)>\(text)</a>"
             style = ""
         }
         if !style.isEmpty {
@@ -173,6 +176,7 @@ final class NoteConverter {
     private static func htmlTags(_ attributes: AttributeRun, _ plain: String) -> String {
         var text = plain
         if attributes.strikethrough != 0 { text = "<s>\(text)</s>" }
+        if attributes.emphasisStyle != 0 { text = "<mark>\(text)</mark>" }
         if attributes.underlined != 0 { text = "<u>\(text)</u>" }
         if attributes.superscript == Baseline.superscript.rawValue {
             text = "<sup>\(text)</sup>"
@@ -208,9 +212,10 @@ final class NoteConverter {
         default: break
         }
         if attributes.strikethrough != 0 { text = "~~\(text)~~" }
-        if !attributes.link.isEmpty && attributes.link != text && !attributes.link.contains("applenotes:note/") {
-            text = "[\(text)](\(attributes.link))"
-        }
+        // Highlighted text (any of Notes' five colors). `<mark>` rather than `==`, which plain Markdown
+        // renderers (such as Ink) leave as literal text.
+        if attributes.emphasisStyle != 0 { text = "<mark>\(text)</mark>" }
+        if attributes.link != text, let href = href(for: attributes.link) { text = "[\(text)](\(href))" }
         return atLineStart ? paragraph(attributes, text) : text
     }
 
@@ -246,12 +251,14 @@ final class NoteConverter {
 
     // MARK: Attachments and helpers
 
-    private func attachment(_ info: AttachmentInfo) -> String {
-        guard let url = attachmentURL(info.attachmentIdentifier) else {
-            return " **(attachment unavailable)** "
-        }
-        return "![](\(url.absoluteString))"
+    /// Where a link points: web links as they are, links to other notes through the context (nil drops
+    /// the link and keeps its text).
+    func href(for link: String) -> String? {
+        if link.isEmpty { return nil }
+        return link.hasPrefix(Self.noteLinkPrefix) ? context.noteLink(link) : link
     }
+
+    static let noteLinkPrefix = "applenotes:note/"
 
     private func isBlockAttachment(_ attributes: AttributeRun) -> Bool {
         attributes.hasAttachmentInfo

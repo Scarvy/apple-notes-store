@@ -113,8 +113,11 @@ public final class NotesDatabase {
         guard let primaryKey = Self.primaryKey(fromNoteID: noteID) else {
             throw NotesDatabaseError.noteNotFound(noteID)
         }
-        let note = try note(primaryKey: primaryKey)
-        return NoteConverter(note: note) { [self] in try? attachmentURL(identifier: $0) }.markdown()
+        return try markdown(primaryKey: primaryKey, context: context())
+    }
+
+    func markdown(primaryKey: Int64, context: ConversionContext) throws -> String {
+        NoteConverter(note: try note(primaryKey: primaryKey), context: context).markdown()
     }
 
     /// The Core Data primary key at the end of a Notes scripting ID, e.g. 235619 in `…/ICNote/p235619`.
@@ -151,41 +154,6 @@ public final class NotesDatabase {
         return locked
     }
 
-    /// Where an attachment's file lives, relative to the account's folder, or nil if it can't be resolved.
-    func attachmentURL(identifier: String) throws -> URL? {
-        var media: Int64?
-        try Self.query(
-            connection, "SELECT ZMEDIA FROM ZICCLOUDSYNCINGOBJECT WHERE ZIDENTIFIER = ?",
-            bind: { sqlite3_bind_text($0, 1, identifier, -1, Self.transient) },
-            row: { media = sqlite3_column_int64($0, 0) })
-        guard let media, let mediaEntity = entities["ICMedia"], let accountEntity = entities["ICAccount"] else {
-            return nil
-        }
-        var file: AttachmentFile?
-        let sql = """
-            SELECT ZIDENTIFIER, ZFILENAME, \(column("ZGENERATION1"))
-            FROM ZICCLOUDSYNCINGOBJECT WHERE Z_ENT = ? AND Z_PK = ?
-            """
-        try Self.query(
-            connection, sql,
-            bind: {
-                sqlite3_bind_int($0, 1, mediaEntity)
-                sqlite3_bind_int64($0, 2, media)
-            },
-            row: { file = AttachmentFile(identifier: Self.text($0, 0) ?? "", name: Self.text($0, 1) ?? "",
-                                         generation: Self.text($0, 2)) })
-        var account: String?
-        try Self.query(
-            connection, "SELECT ZIDENTIFIER FROM ZICCLOUDSYNCINGOBJECT WHERE Z_ENT = ? LIMIT 1",
-            bind: { sqlite3_bind_int($0, 1, accountEntity) },
-            row: { account = Self.text($0, 0) })
-        guard let file, let account else { return nil }
-        // e.g. Accounts/<account>/Media/<media id>/<generation>/photo.jpeg
-        var url = folder.appendingPathComponent("Accounts/\(account)/Media/\(file.identifier)")
-        if let generation = file.generation, !generation.isEmpty { url.appendPathComponent(generation) }
-        return url.appendingPathComponent(file.name)
-    }
-
     // MARK: SQLite helpers
 
     /// The first of `names` that this Notes version's ZICCLOUDSYNCINGOBJECT has, or `NULL`.
@@ -203,12 +171,6 @@ public final class NotesDatabase {
     static func date(_ row: OpaquePointer, _ column: Int32) -> Date? {
         sqlite3_column_type(row, column) == SQLITE_NULL
             ? nil : Date(timeIntervalSinceReferenceDate: sqlite3_column_double(row, column))
-    }
-
-    private struct AttachmentFile {
-        let identifier: String
-        let name: String
-        let generation: String?
     }
 
     static func query(
