@@ -95,4 +95,4 @@ swiftlint lint --strict   # SwiftLint 0.65
 
 ## License
 
-MIT. See LICENSE.
+MIT. See LICENSE, and THIRD_PARTY_NOTICES.md for the projects this ports from.
